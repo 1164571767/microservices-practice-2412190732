@@ -1,0 +1,16 @@
+# Local diagnostic ports used by the Week 06–08 smoke scripts.
+services:
+  identity-service:
+    ports: ["127.0.0.1:8081:8080"]
+  patient-service:
+    ports: ["127.0.0.1:8082:8080"]
+  clinic-service:
+    ports: ["127.0.0.1:8083:8080"]
+  pharmacy-service:
+    ports: ["127.0.0.1:8084:8080"]
+  billing-service:
+    ports: ["127.0.0.1:8085:8080"]
+  notification-service:
+    ports: ["127.0.0.1:8086:8080"]
+  reporting-service:
+    ports: ["127.0.0.1:8087:8080"]

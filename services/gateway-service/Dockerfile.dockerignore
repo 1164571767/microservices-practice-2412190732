@@ -1,0 +1,12 @@
+**
+!frontend/
+!frontend/**
+frontend/**/node_modules
+frontend/**/dist
+frontend/**/.env*
+frontend/**/test-results
+frontend/**/playwright-report
+!services/
+!services/gateway-service/
+!services/gateway-service/go.mod
+!services/gateway-service/*.go

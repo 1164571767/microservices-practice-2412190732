@@ -1,3 +1,26 @@
+## 第 09 周 API Gateway 与 JWT 认证
+
+从仓库根目录运行。新环境先按下文初始化 Nacos，再启动 Compose。
+
+```bash
+docker compose up -d --build --wait --wait-timeout 900
+curl -fsS http://localhost:8080/api/health
+bash scripts/auth-test.sh
+```
+
+脚本需要 Bash 和 Python 3.10+，会在演示库中注册一个随机测试账号。可用环境变量 `GATEWAY_URL` 覆盖入口，默认是 `http://127.0.0.1:8080`。
+
+| 测试账号 | 角色 | 密码来源 |
+| --- | --- | --- |
+| `admin`（`BOOTSTRAP_ADMIN_USERNAME` 可配置） | `ADMIN` 管理员 | 本地 `.env` 的 `BOOTSTRAP_ADMIN_PASSWORD`，首次初始化时设定 |
+| `week09.owner.<随机后缀>` | `OWNER` 宠物主人 | 验收脚本每次注册时生成并在本次运行中使用 |
+
+默认 Compose 仅发布网关业务端口。若需要运行第 06–08 周依赖 8081–8087 的本机诊断脚本，先在独立演示环境执行 `export COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=compose.yaml:compose.debug.yaml`，再用同一环境变量启动 Compose 和运行对应脚本。
+
+已有旧版部署时，先使用旧版 Compose 文件停止 `gateway` 容器，再运行新版启动命令，由 `gateway-service` 接管原端口。
+
+[认证流程与路由表](docs/security.md) · [第 09 周验证和截图](docs/homework/week-09/index.md)
+
 # 第 07 周：Nacos 注册与服务发现
 
 继续使用 `services/` 下七个独立工程，Java 25、Spring Boot 4.0.8，基础包 `com.zjgsu.sfy`。Spring Cloud BOM `2025.1.0` 与 Spring Cloud Alibaba BOM `2025.1.0.0` 管理 Discovery Starter；不单独覆盖 Nacos Client，不引入 Config Starter。
@@ -25,7 +48,7 @@ bash scripts/smoke-test.sh
 python3 scripts/nacos-check.py --wait 120
 ```
 
-Nacos 固定镜像 `nacos/nacos-server:v3.2.4`；控制台是 **http://127.0.0.1:18080/**（容器 8080），服务端是 `127.0.0.1:8848`，SDK gRPC 是 `127.0.0.1:9848`。8848 的 `/nacos` 不是本周控制台地址。业务容器使用 `NACOS_SERVER_ADDR=nacos:8848`，默认业务健康端口为 127.0.0.1:8081–8087，前端入口为 `APP_PORT`（默认 8080）。所有 Nacos 发布端口绑定回环地址；远程查看控制台可用 SSH 转发 `ssh -L 18080:127.0.0.1:18080 ubuntu@<虚拟机IP>`，然后访问本机控制台地址。
+Nacos 固定镜像 `nacos/nacos-server:v3.2.4`；控制台是 **http://127.0.0.1:18080/**（容器 8080），服务端是 `127.0.0.1:8848`，SDK gRPC 是 `127.0.0.1:9848`。8848 的 `/nacos` 不是本周控制台地址。业务容器使用 `NACOS_SERVER_ADDR=nacos:8848`，业务健康端口可通过 `compose.debug.yaml` 映射到 127.0.0.1:8081–8087，前端入口为 `APP_PORT`（默认 8080）。所有 Nacos 发布端口绑定回环地址；远程查看控制台可用 SSH 转发 `ssh -L 18080:127.0.0.1:18080 ubuntu@<虚拟机IP>`，然后访问本机控制台地址。
 
 鉴权始终开启。`.env` 不提交；Nacos 内置数据库与日志分别使用命名卷 `nacos-data`、`nacos-logs`，业务继续使用原独立数据库账号。不要执行 `down -v` 清除已有数据。初始化完成后，后续启动只需 `docker compose up -d --build --wait --wait-timeout 900`，无需重复初始化。修改 `.env` 的管理员密码不会自动修改 Nacos 已保存的密码。
 

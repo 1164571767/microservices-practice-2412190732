@@ -62,8 +62,6 @@ services:
     build:
       context: ./services/identity-service
     image: petcare-identity:week07
-    ports:
-    - 127.0.0.1:8081:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -115,8 +113,6 @@ services:
     build:
       context: ./services/patient-service
     image: petcare-patient:week08
-    ports:
-    - 127.0.0.1:8082:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -166,13 +162,10 @@ services:
   patient-replica:
     <<: *patient-service
     profiles: [week08]
-    ports: []
   clinic-service:
     build:
       context: ./services/clinic-service
     image: petcare-clinic:week08
-    ports:
-    - 127.0.0.1:8083:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -224,8 +217,6 @@ services:
     build:
       context: ./services/pharmacy-service
     image: petcare-pharmacy:week07
-    ports:
-    - 127.0.0.1:8084:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -280,8 +271,6 @@ services:
     build:
       context: ./services/billing-service
     image: petcare-billing:week07
-    ports:
-    - 127.0.0.1:8085:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -336,8 +325,6 @@ services:
     build:
       context: ./services/notification-service
     image: petcare-notification:week07
-    ports:
-    - 127.0.0.1:8086:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -392,8 +379,6 @@ services:
     build:
       context: ./services/reporting-service
     image: petcare-reporting:week07
-    ports:
-    - 127.0.0.1:8087:8080
     environment:
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
@@ -440,13 +425,26 @@ services:
       start_period: 90s
     stop_grace_period: 30s
     restart: unless-stopped
-  gateway:
+  gateway-service:
     build:
       context: .
-      dockerfile: gateway/Dockerfile
-    image: petcare-gateway:week06
+      dockerfile: services/gateway-service/Dockerfile
+    image: petcare-gateway:week09
     ports:
     - ${APP_PORT:-8080}:8080
+    environment:
+      GATEWAY_ROUTES: >-
+        {
+          "/api/auth": "http://identity-service:8080",
+          "/api/identity": "http://identity-service:8080",
+          "/api/owner": "http://patient-service:8080",
+          "/api/appointment": "http://clinic-service:8080",
+          "/api/medical": "http://clinic-service:8080",
+          "/api/pharmacy": "http://pharmacy-service:8080",
+          "/api/billing": "http://billing-service:8080",
+          "/api/notification": "http://notification-service:8080",
+          "/api/reporting": "http://reporting-service:8080"
+        }
     depends_on:
       identity-service:
         condition: service_healthy
@@ -469,7 +467,7 @@ services:
       - -q
       - -O
       - /dev/null
-      - http://127.0.0.1:8080/gateway-health
+      - http://127.0.0.1:8080/api/health
       interval: 10s
       timeout: 3s
       retries: 5
