@@ -20,6 +20,10 @@ bash scripts/auth-test.sh
 
 ![Compose 路由和实际 HTTP 响应](screenshots/01-api-gateway.png)
 
+Ubuntu 隔离 Compose 项目从公开提交 `cdeb92d` 构建 Java 网关镜像，并运行身份、患者、诊疗服务以及独立的 MySQL 和 Nacos。网关容器以 Java 25 启动并进入 `healthy`。从回环入口 `127.0.0.1:44880` 实测 `/api/health` 返回 `UP`，前端首页和 `/settings/users` 返回同一入口页面，JavaScript 静态资源可访问。三个业务容器均无宿主机端口映射。
+
+![Java 网关镜像构建、容器健康和脚本复测](screenshots/05-compose-runtime.png)
+
 ## 认证服务
 
 现有 `identity-service` 的 `POST /api/auth/login` 使用 BCrypt 校验密码并返回 JWT access token，签发时带用户 ID、角色和会话版本。数据库字段是 `users.password_hash`。测试使用脚本新建的 `OWNER` 和从本地 `.env` 初始化的 `ADMIN`。脚本验证正确和错误密码，也会修改一次 JWT 签名并确认返回 401。
@@ -56,13 +60,13 @@ bash scripts/auth-test.sh
 
 脚本每次注册一个随机的主人演示账号，使用环境中配置的管理员登录。每条 HTTP 断言输出 `PASS`，失败输出 `FAIL` 并退出 1。通过时退出 0，终端输出省略密码、签发密钥和 Token。请在演示环境运行。
 
-本机联调连续运行两次，每次通过 16 项 HTTP 检查并退出 0。本机关闭网关后再次运行，脚本在健康检查上报告连接失败并退出 1。截图由实际测试输出节选生成。
+本机和隔离 Docker 环境各连续运行两次，每次通过 16 项 HTTP 检查并退出 0。本机关闭网关后再次运行，脚本在健康检查上报告连接失败并退出 1。截图由实际测试输出节选生成。
 
 ![连续两次通过和离线失败的退出码](screenshots/04-auth-test.png)
 
 ## 作业系统填写文本
 
-1. **API Gateway**。Java 网关默认监听 8080，`/api/health` 返回 UP。Compose 配置 9 条按服务名转发的路由，实测身份、患者和诊疗服务可通过同一入口访问。上传 `01-api-gateway.png`。
+1. **API Gateway**。Java 网关默认监听 8080，`/api/health` 返回 UP。Compose 配置 9 条按服务名转发的路由，隔离 Docker 环境实测身份、患者和诊疗服务可通过同一入口访问。上传 `01-api-gateway.png` 和 `05-compose-runtime.png`。
 2. **认证服务**。identity-service 使用 BCrypt 校验密码，登录返回 JWT，演示账号覆盖 OWNER 和 ADMIN。脚本验证正确密码登录成功、错误密码和签名被修改的 Token 返回 401。上传 `02-identity-jwt.png`。
 3. **网关鉴权**。未登录访问返回 401，OWNER 携带有效 Token 可读取自己的账号，访问员工列表返回 403。伪造管理员身份头同样返回 403，ADMIN 可以正常查询。上传 `03-gateway-authorization.png`。
 4. **测试脚本**。运行 `bash scripts/auth-test.sh` 验证登录、验签、授权和越权。连续两次各通过 16 项检查，退出码均为 0。网关离线时退出码为 1。上传 `04-auth-test.png`。
