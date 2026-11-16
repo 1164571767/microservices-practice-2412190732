@@ -7,7 +7,7 @@
 1. 客户端向 `POST /api/auth/login` 提交用户名和密码。identity-service 比对 BCrypt 哈希，成功后返回 HS256 JWT access token 和不透明的 refresh token。数据库保存 `users.password_hash`，refresh token 只保存 SHA-256 摘要。
 2. 客户端以 `Authorization: Bearer <access-token>` 发起受保护请求。网关将此凭据发送到容器网络上的 `GET /api/identity/me`。identity-service 检查签名、发行方、有效期、`typ=access`、账号启用状态和会话版本。网关根据验证成功后返回的用户 ID 和角色决定是否转发，身份服务不可用时返回 `503 DEPENDENCY_UNAVAILABLE`。
 3. 网关清除客户端提供的 `X-User-*`、`X-Auth-*`、`X-Authenticated-*`、`X-Identity-*`、`X-Service-Token` 等身份头，再写入已验证的 `X-User-Id` 和 `X-User-Roles`，并转发原始 Bearer token。下游按 JWT 独立验签并检查会话和业务权限，身份头不参与下游授权。开放登录、注册和刷新请求会丢弃客户端的 Authorization 及身份头。
-4. 缺失、失效或签名被修改的 token 返回 `401 AUTH_UNAUTHENTICATED`。有效 token 缺少所需角色时返回 `403 AUTH_FORBIDDEN`。access token 默认 15 分钟；refresh token 默认 7 天且每次使用后轮换。密码、角色或账号启用状态变更会撤销旧会话。
+4. 缺失、失效或签名被修改的 token 返回 `401 AUTH_UNAUTHENTICATED`。有效 token 缺少所需角色时返回 `403 AUTH_FORBIDDEN`。access token 默认 15 分钟，refresh token 默认 7 天且每次使用后轮换。密码、角色或账号启用状态变更会撤销旧会话。
 
 共享验签密钥来自本地环境的 `JWT_SECRET`，网关无需读取签发密钥。线上由 HTTPS 入口转发到网关。
 
