@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: gateway-service
+  web:
+    resources:
+      static-locations: "file:${gateway.public-dir}/"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 30s
+          default-filters:
+            - RequestSize=1MB
+
+gateway:
+  identity-url: ${GATEWAY_IDENTITY_URL:http://identity-service:8080}
+  public-dir: ${GATEWAY_PUBLIC_DIR:public}

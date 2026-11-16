@@ -8,5 +8,6 @@ frontend/**/test-results
 frontend/**/playwright-report
 !services/
 !services/gateway-service/
-!services/gateway-service/go.mod
-!services/gateway-service/*.go
+!services/gateway-service/pom.xml
+!services/gateway-service/src/
+!services/gateway-service/src/main/**

@@ -5,15 +5,17 @@ RUN --mount=type=cache,id=petcare-npm,sharing=locked,target=/root/.npm npm ci --
 COPY frontend/ ./
 RUN npm run build
 
-FROM golang:1.26-alpine AS gateway
-WORKDIR /src
-COPY services/gateway-service/go.mod services/gateway-service/*.go ./
-RUN CGO_ENABLED=0 go build -trimpath -o /out/gateway-service .
+FROM maven:3.9-eclipse-temurin-25-alpine AS gateway
+WORKDIR /workspace
+COPY services/gateway-service/pom.xml ./
+COPY services/gateway-service/src ./src
+RUN --mount=type=cache,id=petcare-maven,sharing=locked,target=/root/.m2/repository mvn -B -Dmaven.test.skip=true package
 
-FROM alpine:3.23
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
-COPY --from=gateway /out/gateway-service /usr/local/bin/gateway-service
+COPY --from=gateway /workspace/target/gateway-service-*.jar ./app.jar
 COPY --from=frontend /frontend/dist ./public
 USER 65534:65534
 EXPOSE 8080
-ENTRYPOINT ["gateway-service"]
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

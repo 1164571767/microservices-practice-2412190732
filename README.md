@@ -1,6 +1,6 @@
 ## 第 09 周 API Gateway 与 JWT 认证
 
-从仓库根目录运行。新环境先按下文初始化 Nacos，再启动 Compose。
+网关使用 Java 25、Spring Boot 4.0.8 和 Spring Cloud Gateway。新环境先按下文初始化 Nacos，再从仓库根目录启动 Compose。
 
 ```bash
 docker compose up -d --build --wait --wait-timeout 900

@@ -25,7 +25,7 @@
 
 ## 网关路由
 
-`compose.yaml` 中的 `GATEWAY_ROUTES` 以 Docker Compose 服务名寻址，保留原请求方法、路径和查询参数。
+`compose.yaml` 通过 `SPRING_APPLICATION_JSON` 配置 Spring Cloud Gateway 的 `Path` 路由。网关以 Compose 服务名寻址，保留原请求方法、路径和查询参数。`GatewayAuthorization` 全局过滤器在向下游转发前执行鉴权。
 
 | 路径 | 目标 | 网关规则 |
 | --- | --- | --- |
