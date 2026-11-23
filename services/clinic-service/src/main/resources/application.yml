@@ -11,6 +11,8 @@ spring:
       retry:
         enabled: false
     nacos:
+      config:
+        enabled: false
       discovery:
         enabled: ${NACOS_DISCOVERY_ENABLED:true}
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}

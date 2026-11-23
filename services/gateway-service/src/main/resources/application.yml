@@ -5,6 +5,9 @@ spring:
     resources:
       static-locations: "file:${gateway.public-dir}/"
   cloud:
+    nacos:
+      config:
+        enabled: false
     gateway:
       server:
         webflux:
@@ -17,3 +20,8 @@ spring:
 gateway:
   identity-url: ${GATEWAY_IDENTITY_URL:http://identity-service:8080}
   public-dir: ${GATEWAY_PUBLIC_DIR:public}
+
+management:
+  endpoints:
+    access:
+      default: none

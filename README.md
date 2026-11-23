@@ -1,3 +1,30 @@
+## 第 10 周：Nacos 配置中心
+
+Java 网关和七个业务服务由 Nacos 管理应用包日志级别。根目录 `.env` 中的
+`PETCARE_ENV=dev` 选择开发配置组，`test` 用于测试，`prod` 用于单独部署的生产环境。
+
+首次运行请从仓库根目录执行以下命令。
+
+```bash
+cp .env.example .env        # 仅在本地没有 .env 时执行
+chmod 600 .env
+# 编辑 .env，填写 MySQL 密码、JWT_SECRET、SERVICE_TOKEN、初始管理员和 Nacos 凭据
+# NACOS_AUTH_TOKEN 可用 openssl rand -base64 32 生成；其余令牌与密码分别生成。
+docker compose up -d --wait nacos
+python3 scripts/nacos-check.py --initialize   # 仅未初始化的 Nacos 执行一次
+python3 scripts/nacos-config.py seed dev test
+docker compose up -d --build --wait --wait-timeout 900
+bash scripts/config-test.sh
+```
+
+已有部署沿用原 `.env` 和数据库账号，只需补充 `PETCARE_ENV` 并发布配置。数据库密码、
+JWT 签名密钥和 Nacos 凭据放在本机 `.env` 或由部署环境注入。`.env` 已在 Git 忽略列表中。
+
+- [Data ID、Group 和环境切换方式](docs/configuration.md)
+- [第 10 周实测与截图](docs/homework/week-10/index.md)
+
+---
+
 ## 第 09 周 API Gateway 与 JWT 认证
 
 网关使用 Java 25、Spring Boot 4.0.8 和 Spring Cloud Gateway。新环境先按下文初始化 Nacos，再从仓库根目录启动 Compose。

@@ -1,0 +1,23 @@
+spring:
+  cloud:
+    nacos:
+      config:
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:}
+        namespace: public
+  config:
+    import: "nacos:gateway-service.properties?group=PETCARE_CONFIG_${PETCARE_ENV:dev}&refreshEnabled=true"
+
+management:
+  server:
+    address: 127.0.0.1
+    port: 8089
+  endpoints:
+    web:
+      exposure:
+        include: loggers
+  endpoint:
+    loggers:
+      access: read-only

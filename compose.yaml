@@ -1,4 +1,10 @@
 name: petcare-microservices
+x-nacos-config-client: &nacos-config-client
+  SPRING_PROFILES_INCLUDE: nacos
+  PETCARE_ENV: ${PETCARE_ENV:-dev}
+  NACOS_SERVER_ADDR: nacos:8848
+  NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+  NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
 services:
   nacos:
     image: nacos/nacos-server:v3.2.4
@@ -61,8 +67,9 @@ services:
   identity-service:
     build:
       context: ./services/identity-service
-    image: petcare-identity:week07
+    image: petcare-identity:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -87,9 +94,6 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?BOOTSTRAP_ADMIN_PASSWORD is required}
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:?BOOTSTRAP_ADMIN_PHONE is required}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -112,8 +116,9 @@ services:
   patient-service: &patient-service
     build:
       context: ./services/patient-service
-    image: petcare-patient:week08
+    image: petcare-patient:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -135,9 +140,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -165,8 +167,9 @@ services:
   clinic-service:
     build:
       context: ./services/clinic-service
-    image: petcare-clinic:week08
+    image: petcare-clinic:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -187,9 +190,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -216,8 +216,9 @@ services:
   pharmacy-service:
     build:
       context: ./services/pharmacy-service
-    image: petcare-pharmacy:week07
+    image: petcare-pharmacy:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -239,9 +240,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -270,8 +268,9 @@ services:
   billing-service:
     build:
       context: ./services/billing-service
-    image: petcare-billing:week07
+    image: petcare-billing:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -293,9 +292,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -324,8 +320,9 @@ services:
   notification-service:
     build:
       context: ./services/notification-service
-    image: petcare-notification:week07
+    image: petcare-notification:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -347,9 +344,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -378,8 +372,9 @@ services:
   reporting-service:
     build:
       context: ./services/reporting-service
-    image: petcare-reporting:week07
+    image: petcare-reporting:week10
     environment:
+      <<: *nacos-config-client
       SERVER_PORT: '8080'
       DB_HOST: micro-mysql
       DB_PORT: '3306'
@@ -401,9 +396,6 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       REPORTING_SERVICE_URL: http://reporting-service:8080
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
-      NACOS_SERVER_ADDR: nacos:8848
-      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
-      NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
@@ -429,10 +421,11 @@ services:
     build:
       context: .
       dockerfile: services/gateway-service/Dockerfile
-    image: petcare-gateway:week09
+    image: petcare-gateway:week10
     ports:
     - ${APP_PORT:-8080}:8080
     environment:
+      <<: *nacos-config-client
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
       GATEWAY_IDENTITY_URL: http://identity-service:8080
       SPRING_APPLICATION_JSON: >-
