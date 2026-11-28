@@ -87,17 +87,3 @@ docker compose ps
 网关返回 `{"status":"UP"}`，八个应用容器及八个基础设施容器均为健康状态。切换前后的
 Nacos 和 MySQL 容器、启动时间及挂载卷一致。上线复测通过后，用旧项目的 Compose 文件
 执行 `down --remove-orphans`，清理第 09 周隔离验证的 6 个容器和 1 个网络，保留数据卷。
-
-## 作业系统填写材料
-
-1. **配置中心**。公开仓库地址见本页开头。Java 网关和七个业务服务已通过 Spring Config
-   Import 接入 Nacos，应用包日志级别按服务集中管理，验证证据来自 Ubuntu 服务启动日志。
-   上传 `01-config-center.png`。
-2. **多环境配置**。dev、test、prod 分别使用独立的 Nacos Config Group，按相同 Data ID
-   查找各自配置。Ubuntu 上并行验证了 dev 的 INFO 和 test 的 WARN，更新 dev 后 test
-   保持 WARN。prod 已定义独立部署方式和发布命令。
-3. **动态配置验证**。运行 `bash scripts/config-test.sh`，只发布 dev 网关的日志配置。
-   运行中的网关从 INFO 变为 DEBUG，再恢复 INFO，容器 ID、镜像和启动时间一致。
-   上传 `02-dynamic-refresh.png`。
-4. **安全配置**。数据库、JWT、服务间调用和 Nacos 凭据通过本机环境注入。Git 只跟踪
-   占位模板，README 记录了生成凭据与启动方式。Nacos 和只读日志管理端口均限制在回环地址。
