@@ -5,6 +5,28 @@ x-nacos-config-client: &nacos-config-client
   NACOS_SERVER_ADDR: nacos:8848
   NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
   NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize the Nacos administrator and set NACOS_PASSWORD}
+x-service-db: &service-db
+  image: mysql:8.4.11
+  command:
+  - --character-set-server=utf8mb4
+  - --collation-server=utf8mb4_0900_ai_ci
+  - --innodb-buffer-pool-size=64M
+  - --performance-schema=OFF
+  - --max-connections=40
+  - --mysqlx=OFF
+  healthcheck:
+    test:
+    - CMD-SHELL
+    - MYSQL_PWD="$$(printenv MYSQL_PASSWORD)" mysql --protocol=tcp -h 127.0.0.1 -u "$$(printenv MYSQL_USER)" -D "$$(printenv MYSQL_DATABASE)" -e "SELECT 1" >/dev/null 2>&1
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
+  restart: unless-stopped
+x-service-db-env: &service-db-env
+  MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+  MYSQL_ROOT_HOST: localhost
+  TZ: Asia/Shanghai
 services:
   nacos:
     image: nacos/nacos-server:v3.2.4
@@ -37,33 +59,69 @@ services:
       retries: 30
       start_period: 60s
     restart: unless-stopped
-  micro-mysql:
-    image: mysql:8.4.11
+  identity-db:
+    <<: *service-db
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
-      TZ: Asia/Shanghai
-      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?IDENTITY_DB_PASSWORD is required}
-      PATIENT_DB_PASSWORD: ${PATIENT_DB_PASSWORD:?PATIENT_DB_PASSWORD is required}
-      CLINIC_DB_PASSWORD: ${CLINIC_DB_PASSWORD:?CLINIC_DB_PASSWORD is required}
-      PHARMACY_DB_PASSWORD: ${PHARMACY_DB_PASSWORD:?PHARMACY_DB_PASSWORD is required}
-      BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:?BILLING_DB_PASSWORD is required}
-      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
-      REPORTING_DB_PASSWORD: ${REPORTING_DB_PASSWORD:?REPORTING_DB_PASSWORD is required}
-    command:
-    - --character-set-server=utf8mb4
-    - --collation-server=utf8mb4_0900_ai_ci
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_identity
+      MYSQL_USER: svc_identity
+      MYSQL_PASSWORD: ${IDENTITY_DB_PASSWORD:?IDENTITY_DB_PASSWORD is required}
     volumes:
-    - micro-mysql-data:/var/lib/mysql
-    - ./scripts/mysql-init-services.sh:/docker-entrypoint-initdb.d/01-services.sh:ro
-    healthcheck:
-      test:
-      - CMD-SHELL
-      - MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -uroot -e "SELECT 1" >/dev/null 2>&1
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-    restart: unless-stopped
+    - identity-db-data:/var/lib/mysql
+  patient-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_patient
+      MYSQL_USER: svc_patient
+      MYSQL_PASSWORD: ${PATIENT_DB_PASSWORD:?PATIENT_DB_PASSWORD is required}
+    volumes:
+    - patient-db-data:/var/lib/mysql
+  clinic-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_clinic
+      MYSQL_USER: svc_clinic
+      MYSQL_PASSWORD: ${CLINIC_DB_PASSWORD:?CLINIC_DB_PASSWORD is required}
+    volumes:
+    - clinic-db-data:/var/lib/mysql
+  pharmacy-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_pharmacy
+      MYSQL_USER: svc_pharmacy
+      MYSQL_PASSWORD: ${PHARMACY_DB_PASSWORD:?PHARMACY_DB_PASSWORD is required}
+    volumes:
+    - pharmacy-db-data:/var/lib/mysql
+  billing-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_billing
+      MYSQL_USER: svc_billing
+      MYSQL_PASSWORD: ${BILLING_DB_PASSWORD:?BILLING_DB_PASSWORD is required}
+    volumes:
+    - billing-db-data:/var/lib/mysql
+  notification-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_notification
+      MYSQL_USER: svc_notification
+      MYSQL_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+    volumes:
+    - notification-db-data:/var/lib/mysql
+  reporting-db:
+    <<: *service-db
+    environment:
+      <<: *service-db-env
+      MYSQL_DATABASE: petcare_reporting
+      MYSQL_USER: svc_reporting
+      MYSQL_PASSWORD: ${REPORTING_DB_PASSWORD:?REPORTING_DB_PASSWORD is required}
+    volumes:
+    - reporting-db-data:/var/lib/mysql
   identity-service:
     build:
       context: ./services/identity-service
@@ -71,7 +129,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: identity-db
       DB_PORT: '3306'
       DB_NAME: petcare_identity
       DB_USER: svc_identity
@@ -97,7 +155,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      identity-db:
         condition: service_healthy
       nacos:
         condition: service_healthy
@@ -120,7 +178,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: patient-db
       DB_PORT: '3306'
       DB_NAME: petcare_patient
       DB_USER: svc_patient
@@ -143,7 +201,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      patient-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -171,7 +229,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: clinic-db
       DB_PORT: '3306'
       DB_NAME: petcare_clinic
       DB_USER: svc_clinic
@@ -193,7 +251,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      clinic-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -220,7 +278,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: pharmacy-db
       DB_PORT: '3306'
       DB_NAME: petcare_pharmacy
       DB_USER: svc_pharmacy
@@ -243,7 +301,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      pharmacy-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -272,7 +330,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: billing-db
       DB_PORT: '3306'
       DB_NAME: petcare_billing
       DB_USER: svc_billing
@@ -295,7 +353,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      billing-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -324,7 +382,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: notification-db
       DB_PORT: '3306'
       DB_NAME: petcare_notification
       DB_USER: svc_notification
@@ -347,7 +405,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      notification-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -376,7 +434,7 @@ services:
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
-      DB_HOST: micro-mysql
+      DB_HOST: reporting-db
       DB_PORT: '3306'
       DB_NAME: petcare_reporting
       DB_USER: svc_reporting
@@ -399,7 +457,7 @@ services:
       NACOS_GROUP: ${NACOS_GROUP:-PETCARE_SFY_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
-      micro-mysql:
+      reporting-db:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -470,6 +528,12 @@ services:
       retries: 5
     restart: unless-stopped
 volumes:
-  micro-mysql-data: {}
+  identity-db-data: {}
+  patient-db-data: {}
+  clinic-db-data: {}
+  pharmacy-db-data: {}
+  billing-db-data: {}
+  notification-db-data: {}
+  reporting-db-data: {}
   nacos-data: null
   nacos-logs: null

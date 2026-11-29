@@ -14,8 +14,8 @@ cleanup() {
 }
 trap cleanup EXIT
 count_appointments() {
-  docker compose exec -T micro-mysql sh -c \
-    'MYSQL_PWD="$CLINIC_DB_PASSWORD" mysql -usvc_clinic -N petcare_clinic -e "select count(*) from appointment"' | tr -d '\r'
+  docker compose exec -T clinic-db sh -c \
+    'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" -D "$MYSQL_DATABASE" -N -e "select count(*) from appointment"' | tr -d '\r'
 }
 
 "$PYTHON_BIN" scripts/nacos-check.py --wait 120 --output "$OUT/registered.json" > "$OUT/registered.txt"
