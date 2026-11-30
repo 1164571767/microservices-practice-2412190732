@@ -31,6 +31,16 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  rabbitmq:
+    connection-timeout: 3s
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
   threads:
     virtual:
       enabled: false
@@ -41,6 +51,9 @@ info:
     version: 0.0.1-SNAPSHOT
 
 petcare:
+  messaging:
+    appointments:
+      enabled: ${APPOINTMENT_MESSAGING_ENABLED:false}
   openapi:
     # 默认不公开：只有显式设置 OPENAPI_PUBLIC=true（本地开发/演示）才允许匿名读取文档。
     public: ${OPENAPI_PUBLIC:false}
@@ -81,6 +94,9 @@ springdoc:
     tags-sorter: alpha
 
 management:
+  health:
+    rabbit:
+      enabled: ${petcare.messaging.appointments.enabled}
   endpoints:
     web:
       exposure:

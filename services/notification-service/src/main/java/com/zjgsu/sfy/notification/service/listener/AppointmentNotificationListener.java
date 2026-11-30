@@ -44,28 +44,7 @@ public class AppointmentNotificationListener {
   public void onAppointmentBooked(AppointmentBooked event) {
     // 通知是已提交业务事务的副作用：失败只记录，不能把 500 返回给已经成功的预约请求。
     try {
-      Optional<PetNotificationTarget> target = resolve(event.petId(), "APPOINTMENT_BOOKED");
-      if (target.isEmpty()) {
-        return;
-      }
-      PetNotificationTarget recipient = target.get();
-      String doctorName =
-          identityApi.findUser(event.doctorId()).map(UserProfile::displayName).orElse("医生");
-      notificationWriter.createIfAbsent(
-          recipient.recipientUserId(),
-          NotificationType.APPOINTMENT_BOOKED,
-          event.appointmentId(),
-          dedupeKey(NotificationType.APPOINTMENT_BOOKED, event.appointmentId(), recipient),
-          "预约成功",
-          "宠物「"
-              + recipient.petName()
-              + "」已预约 "
-              + doctorName
-              + "，时间 "
-              + NotificationTexts.formatInstant(event.startAt())
-              + " 至 "
-              + NotificationTexts.formatInstant(event.endAt())
-              + "。");
+      createBookingNotification(event);
     } catch (RuntimeException ex) {
       log.atError()
           .addKeyValue("eventType", "APPOINTMENT_BOOKED")
@@ -73,6 +52,32 @@ public class AppointmentNotificationListener {
           .setCause(ex)
           .log("notification.listener_failed");
     }
+  }
+
+  /** Applies the booking notification rule and lets the caller handle transient failures. */
+  public void createBookingNotification(AppointmentBooked event) {
+    Optional<PetNotificationTarget> target = resolve(event.petId(), "APPOINTMENT_BOOKED");
+    if (target.isEmpty()) {
+      return;
+    }
+    PetNotificationTarget recipient = target.get();
+    String doctorName =
+        identityApi.findUser(event.doctorId()).map(UserProfile::displayName).orElse("医生");
+    notificationWriter.createIfAbsent(
+        recipient.recipientUserId(),
+        NotificationType.APPOINTMENT_BOOKED,
+        event.appointmentId(),
+        dedupeKey(NotificationType.APPOINTMENT_BOOKED, event.appointmentId(), recipient),
+        "预约成功",
+        "宠物「"
+            + recipient.petName()
+            + "」已预约 "
+            + doctorName
+            + "，时间 "
+            + NotificationTexts.formatInstant(event.startAt())
+            + " 至 "
+            + NotificationTexts.formatInstant(event.endAt())
+            + "。");
   }
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

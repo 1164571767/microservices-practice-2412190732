@@ -2,6 +2,7 @@ package com.zjgsu.sfy.notification.service;
 
 import com.zjgsu.sfy.notification.common.NotificationType;
 import com.zjgsu.sfy.notification.entity.Notification;
+import com.zjgsu.sfy.notification.repository.NotificationRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Optional;
@@ -23,10 +24,16 @@ public class NotificationWriter {
   private static final Logger log = LoggerFactory.getLogger(NotificationWriter.class);
 
   private final NotificationInserter inserter;
+  private final NotificationRepository repository;
   private final MeterRegistry meterRegistry;
 
-  public NotificationWriter(NotificationInserter inserter, MeterRegistry meterRegistry) {
+  /** Creates a writer that can distinguish a replay from other constraint violations. */
+  public NotificationWriter(
+      NotificationInserter inserter,
+      NotificationRepository repository,
+      MeterRegistry meterRegistry) {
     this.inserter = inserter;
+    this.repository = repository;
     this.meterRegistry = meterRegistry;
   }
 
@@ -52,6 +59,9 @@ public class NotificationWriter {
           .log("notification.created");
       return Optional.of(notification);
     } catch (DataIntegrityViolationException ex) {
+      if (!repository.existsByDedupeKey(dedupeKey)) {
+        throw ex;
+      }
       log.atInfo()
           .addKeyValue("type", type)
           .addKeyValue("recipientUserId", recipientUserId)

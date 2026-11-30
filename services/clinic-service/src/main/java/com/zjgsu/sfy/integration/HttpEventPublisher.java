@@ -1,6 +1,7 @@
 package com.zjgsu.sfy.integration;
 
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.*;
@@ -9,10 +10,17 @@ import org.springframework.transaction.event.*;
 public class HttpEventPublisher {
   private final HttpTransport http;
   private final PeerProperties peers;
+  private final boolean appointmentMessagingEnabled;
 
-  public HttpEventPublisher(HttpTransport http, PeerProperties peers) {
+  /** Creates the HTTP bridge for event flows that use it. */
+  public HttpEventPublisher(
+      HttpTransport http,
+      PeerProperties peers,
+      @Value("${petcare.messaging.appointments.enabled:false}")
+          boolean appointmentMessagingEnabled) {
     this.http = http;
     this.peers = peers;
+    this.appointmentMessagingEnabled = appointmentMessagingEnabled;
   }
 
   private void send(String target, String type, Object event) {
@@ -32,7 +40,9 @@ public class HttpEventPublisher {
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onAppointmentBooked(com.zjgsu.sfy.appointment.AppointmentBooked event) {
-    send(peers.getNotificationUrl(), "AppointmentBooked", event);
+    if (!appointmentMessagingEnabled) {
+      send(peers.getNotificationUrl(), "AppointmentBooked", event);
+    }
   }
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

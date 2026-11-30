@@ -28,6 +28,23 @@ x-service-db-env: &service-db-env
   MYSQL_ROOT_HOST: localhost
   TZ: Asia/Shanghai
 services:
+  rabbitmq:
+    image: rabbitmq:4.3.6-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-petcare}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
+    ports:
+    - 127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672
+    volumes:
+    - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
   nacos:
     image: nacos/nacos-server:v3.2.4
     environment:
@@ -225,7 +242,7 @@ services:
   clinic-service:
     build:
       context: ./services/clinic-service
-    image: petcare-clinic:week10
+    image: petcare-clinic:week11
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
@@ -234,6 +251,10 @@ services:
       DB_NAME: petcare_clinic
       DB_USER: svc_clinic
       DB_PASSWORD: ${CLINIC_DB_PASSWORD:?CLINIC_DB_PASSWORD is required}
+      APPOINTMENT_MESSAGING_ENABLED: 'true'
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-petcare}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_ISSUER: ${JWT_ISSUER:-https://petcare.local}
       SERVICE_TOKEN: ${SERVICE_TOKEN:?SERVICE_TOKEN is required}
@@ -252,6 +273,8 @@ services:
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
       clinic-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -378,7 +401,7 @@ services:
   notification-service:
     build:
       context: ./services/notification-service
-    image: petcare-notification:week10
+    image: petcare-notification:week11
     environment:
       <<: *nacos-config-client
       SERVER_PORT: '8080'
@@ -387,6 +410,10 @@ services:
       DB_NAME: petcare_notification
       DB_USER: svc_notification
       DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+      APPOINTMENT_MESSAGING_ENABLED: 'true'
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-petcare}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_ISSUER: ${JWT_ISSUER:-https://petcare.local}
       SERVICE_TOKEN: ${SERVICE_TOKEN:?SERVICE_TOKEN is required}
@@ -406,6 +433,8 @@ services:
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
       notification-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -528,6 +557,7 @@ services:
       retries: 5
     restart: unless-stopped
 volumes:
+  rabbitmq-data: {}
   identity-db-data: {}
   patient-db-data: {}
   clinic-db-data: {}

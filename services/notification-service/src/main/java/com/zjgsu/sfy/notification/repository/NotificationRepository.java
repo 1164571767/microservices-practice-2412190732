@@ -20,6 +20,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
   long countByRecipientUserIdAndStatus(UUID recipientUserId, NotificationStatus status);
 
+  /** Checks whether the notification for this event and recipient already exists. */
+  boolean existsByDedupeKey(String dedupeKey);
+
   /** 一键已读：只更新本人未读通知，重复执行影响行数为 0。 */
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
